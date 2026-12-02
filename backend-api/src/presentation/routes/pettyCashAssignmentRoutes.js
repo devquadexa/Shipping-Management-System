@@ -91,10 +91,10 @@ module.exports = (container) => {
     (req, res) => controller.getByJob(req, res)
   );
 
-  // Get ALL assignments for a job (for Invoicing)
-  router.get('/job/:jobId/all', 
-    auth, 
-    checkRole('Admin', 'Super Admin', 'Manager'), 
+  // Get ALL assignments for a job (for Invoicing and Job view; Waff Clerk sees own only)
+  router.get('/job/:jobId/all',
+    auth,
+    checkRole('Admin', 'Super Admin', 'Manager', 'Office Executive', 'Waff Clerk'),
     (req, res) => controller.getAllByJob(req, res)
   );
 

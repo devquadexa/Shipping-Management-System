@@ -1620,7 +1620,7 @@ function PettyCash() {
   // Renders the expanded details row for a single assignment
   const renderExpandedDetails = (assignment) => (
     <tr className="expanded-details-row" key={`exp-${assignment.assignmentId}`}>
-      <td colSpan="8">
+      <td colSpan="9">
         <div className="expanded-content">
           {/* Financial Summary Strip */}
           <div className="financial-summary-strip">
@@ -2529,6 +2529,7 @@ function PettyCash() {
                   <th>Total Assigned</th>
                   <th>Total Settled</th>
                   <th>Assigned Date</th>
+                  <th>Settled Date</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -2776,6 +2777,17 @@ function PettyCash() {
                           <td data-label="Total Assigned"><strong>LKR {formatAmount(totalAssigned)}</strong></td>
                           <td data-label="Total Settled"><strong>LKR {formatAmount(totalSpent)}</strong></td>
                           <td data-label="Assigned Date">{new Date(first.assignedDate).toLocaleDateString()}</td>
+                          <td data-label="Settled Date">
+                            {(() => {
+                              // Latest settlement date across the group (single assignments have just one)
+                              const settledTimes = groupAssignments
+                                .map(a => a.settlementDate ? new Date(a.settlementDate).getTime() : NaN)
+                                .filter(t => !Number.isNaN(t));
+                              return settledTimes.length > 0
+                                ? new Date(Math.max(...settledTimes)).toLocaleDateString()
+                                : '-';
+                            })()}
+                          </td>
                           <td data-label="Actions">
                             <div className="actions-cell-hybrid">
                               {/* Unified action logic for both single and grouped assignments */}
@@ -2830,7 +2842,7 @@ function PettyCash() {
                         {/* Expanded: for multi-assignment groups, show sub-assignments in a professional table */}
                         {isGroupExpanded && isMulti && (
                           <tr className="sub-assignments-container-row">
-                            <td colSpan="8" style={{padding: 0, backgroundColor: '#f8f9fa'}}>
+                            <td colSpan="9" style={{padding: 0, backgroundColor: '#f8f9fa'}}>
                               <div className="sub-assignments-wrapper">
 
                                 {/* Sub-Assignments simple table: ID, Amount, Date only */}

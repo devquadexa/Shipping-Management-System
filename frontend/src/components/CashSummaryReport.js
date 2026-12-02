@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { authService } from '../api/services/authService';
 import { cashWithdrawalService } from '../api/services/cashWithdrawalService';
 import { otherExpenseService } from '../api/services/otherExpenseService';
 import '../styles/CashSummaryReport.css';
@@ -27,6 +28,8 @@ function CashSummaryReport() {
   // Date filters
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
+  const [waffClerkFilter, setWaffClerkFilter] = useState('All');
+  const [waffClerks, setWaffClerks] = useState([]);
   
   // Data
   const [cashWithdrawals, setCashWithdrawals] = useState([]);
@@ -37,10 +40,49 @@ function CashSummaryReport() {
 
   const hasAccess = () => user && ['Admin', 'Super Admin'].includes(user.role);
 
+  useEffect(() => {
+    fetchWaffClerks();
+  }, []);
+
+  const fetchWaffClerks = async () => {
+    try {
+      const data = await authService.getUsers();
+      const clerks = data.filter(u => u.role === 'Waff Clerk' || u.role === 'Manager');
+      setWaffClerks(clerks);
+    } catch (err) {
+      console.error('Error fetching clerks:', err);
+    }
+  };
+
+  // Available clerks list: combine fetched clerks with any clerk found in assignments
+  const availableClerks = useMemo(() => {
+    const clerkMap = new Map();
+    waffClerks.forEach(u => {
+      if (u.userId) clerkMap.set(u.userId, u.fullName || u.username || u.userId);
+    });
+    pettyCashAssignments.forEach(a => {
+      if (a.assignedTo && a.assignedToName && a.assignedToName !== '-') {
+        if (!clerkMap.has(a.assignedTo)) {
+          clerkMap.set(a.assignedTo, a.assignedToName);
+        }
+      }
+    });
+    return Array.from(clerkMap.entries())
+      .map(([userId, name]) => ({ userId, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [waffClerks, pettyCashAssignments]);
+
+  const filteredPettyCashAssignments = useMemo(() => {
+    if (waffClerkFilter === 'All') return pettyCashAssignments;
+    return pettyCashAssignments.filter(a =>
+      a.assignedTo === waffClerkFilter || a.assignedToName === waffClerkFilter
+    );
+  }, [pettyCashAssignments, waffClerkFilter]);
+
   // Summary calculations
   const summary = useMemo(() => {
     const totalWithdrawn = cashWithdrawals.reduce((sum, w) => sum + parseFloat(w.amount || 0), 0);
-    const totalPettyCash = pettyCashAssignments.reduce((sum, a) => sum + parseFloat(a.assignedAmount || 0), 0);
+    const totalPettyCash = filteredPettyCashAssignments.reduce((sum, a) => sum + parseFloat(a.assignedAmount || 0), 0);
     const totalExpenses = otherExpenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
     const totalDeposited = cashDeposits.reduce((sum, d) => sum + parseFloat(d.amount || 0), 0);
     const availableBalance = totalWithdrawn - totalPettyCash - totalExpenses;
@@ -52,11 +94,11 @@ function CashSummaryReport() {
       totalDeposited,
       availableBalance,
       withdrawalCount: cashWithdrawals.length,
-      assignmentCount: pettyCashAssignments.length,
+      assignmentCount: filteredPettyCashAssignments.length,
       expenseCount: otherExpenses.length,
       depositCount: cashDeposits.length
     };
-  }, [cashWithdrawals, pettyCashAssignments, otherExpenses, cashDeposits]);
+  }, [cashWithdrawals, filteredPettyCashAssignments, otherExpenses, cashDeposits]);
 
   const fetchData = async () => {
     if (!fromDate || !toDate) {
@@ -340,6 +382,29 @@ function CashSummaryReport() {
               />
             </div>
 
+            <div className="csr-filter-field">
+              <label htmlFor="waff-clerk" className="csr-filter-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                Waff Clerk
+              </label>
+              <select
+                id="waff-clerk"
+                value={waffClerkFilter}
+                onChange={(e) => setWaffClerkFilter(e.target.value)}
+                className="csr-date-input"
+              >
+                <option value="All">All Waff Clerks</option>
+                {availableClerks.map(c => (
+                  <option key={c.userId || c.name} value={c.userId || c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <button
               className="csr-generate-btn"
               onClick={fetchData}
@@ -542,43 +607,49 @@ function CashSummaryReport() {
             <div className="csr-section-header">
               <h2 className="csr-section-title">Petty Cash Issued ({summary.assignmentCount})</h2>
             </div>
-            <div className="csr-table-wrapper">
-              <table className="csr-table">
-                <thead>
-                  <tr>
-                    <th>Assignment ID</th>
-                    <th>Date</th>
-                    <th>Job ID</th>
-                    <th>Assigned To</th>
-                    <th className="csr-text-right">Amount</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pettyCashAssignments.map(assignment => (
-                    <tr key={assignment.assignmentId}>
-                      <td data-label="Assignment ID">
-                        <span className="csr-record-id">{assignment.assignmentId}</span>
-                      </td>
-                      <td data-label="Date">{formatDate(assignment.assignedDate)}</td>
-                      <td data-label="Job ID">{assignment.jobId}</td>
-                      <td data-label="Assigned To">{assignment.assignedToName || '-'}</td>
-                      <td data-label="Amount" className="csr-amount-cell">
-                        {formatCurrency(assignment.assignedAmount)}
-                      </td>
-                      <td data-label="Status">
-                        <span className="csr-status-badge">{assignment.status}</span>
-                      </td>
+            {filteredPettyCashAssignments.length > 0 ? (
+              <div className="csr-table-wrapper">
+                <table className="csr-table">
+                  <thead>
+                    <tr>
+                      <th>Assignment ID</th>
+                      <th>Date</th>
+                      <th>Job ID</th>
+                      <th>Assigned To</th>
+                      <th className="csr-text-right">Amount</th>
+                      <th>Status</th>
                     </tr>
-                  ))}
-                  <tr className="csr-total-row">
-                    <td colSpan="4"><strong>TOTAL</strong></td>
-                    <td className="csr-amount-cell"><strong>{formatCurrency(summary.totalPettyCash)}</strong></td>
-                    <td></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {filteredPettyCashAssignments.map(assignment => (
+                      <tr key={assignment.assignmentId}>
+                        <td data-label="Assignment ID">
+                          <span className="csr-record-id">{assignment.assignmentId}</span>
+                        </td>
+                        <td data-label="Date">{formatDate(assignment.assignedDate)}</td>
+                        <td data-label="Job ID">{assignment.jobId}</td>
+                        <td data-label="Assigned To">{assignment.assignedToName || '-'}</td>
+                        <td data-label="Amount" className="csr-amount-cell">
+                          {formatCurrency(assignment.assignedAmount)}
+                        </td>
+                        <td data-label="Status">
+                          <span className="csr-status-badge">{assignment.status}</span>
+                        </td>
+                      </tr>
+                    ))}
+                    <tr className="csr-total-row">
+                      <td colSpan="4"><strong>TOTAL</strong></td>
+                      <td className="csr-amount-cell"><strong>{formatCurrency(summary.totalPettyCash)}</strong></td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div style={{ padding: '1.5rem', textAlign: 'center', color: '#9ca3af' }}>
+                No petty cash assignments found for {waffClerkFilter !== 'All' ? 'selected clerk in ' : ''}the selected date range
+              </div>
+            )}
           </div>
 
           {/* Other Expenses Section */}

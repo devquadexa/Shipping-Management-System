@@ -9,7 +9,7 @@ class ExportPendingPaymentsReportExcel {
     this.billRepository = billRepository;
   }
 
-  async execute(fromDate, toDate, showOverdueOnly = false) {
+  async execute(fromDate, toDate, showOverdueOnly = false, assignedTo = null) {
     if (!fromDate) throw new Error('From date is required');
     const effectiveTo = toDate || fromDate;
 
@@ -36,6 +36,11 @@ class ExportPendingPaymentsReportExcel {
       whereClause += ` AND (b.isOverdue = 1 OR b.dueDate < GETDATE())`;
     }
 
+    if (assignedTo && assignedTo !== 'All') {
+      request.input('assignedTo', this.billRepository.sql.VarChar, assignedTo);
+      whereClause += ` AND (j.assignedTo = @assignedTo OR u.fullName = @assignedTo)`;
+    }
+
     const result = await request.query(`
       SELECT 
         b.BillId,
@@ -48,15 +53,19 @@ class ExportPendingPaymentsReportExcel {
         b.remainingAmount,
         b.PaymentStatus,
         b.isOverdue,
-        c.Name as customerName
+        c.Name as customerName,
+        j.assignedTo,
+        u.fullName as assignedToName
       FROM Bills b
       LEFT JOIN Customers c ON b.CustomerId = c.customerId
+      LEFT JOIN Jobs j ON b.JobId = j.jobId
+      LEFT JOIN Users u ON j.assignedTo = u.userId
       ${whereClause}
       ORDER BY b.invoiceDate DESC, b.JobId ASC
     `);
 
     if (!result.recordset || result.recordset.length === 0) {
-      throw new Error('No pending payments found for the selected date range');
+      throw new Error('No pending payments found for the selected criteria');
     }
 
     const invoices = result.recordset.map(row => ({

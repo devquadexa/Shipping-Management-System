@@ -373,19 +373,6 @@ function OfficePayItems({ jobId, onUpdate }) {
             <div className="loading-spinner"></div>
             <p>Loading office pay items...</p>
           </div>
-        ) : officePayItems.length === 0 ? (
-          <div className="empty-state">
-            <div className="empty-icon">📦</div>
-            <h4>No Office Payments Yet</h4>
-            <p>Add upfront payments made by office staff for this job</p>
-            <button 
-              className="btn btn-primary btn-empty-state"
-              onClick={openAddPaymentModal}
-              disabled={loading}
-            >
-              + Add Payment
-            </button>
-          </div>
         ) : (
           <div className="billing-table-wrapper">
             <div className="table-header-bar">
@@ -412,6 +399,11 @@ function OfficePayItems({ jobId, onUpdate }) {
                 </tr>
               </thead>
               <tbody>
+                {officePayItems.length === 0 && (
+                  <tr className="empty-table-row">
+                    <td colSpan={5}>No office payments yet</td>
+                  </tr>
+                )}
                 {officePayItems.map((item) => (
                   <tr key={item.officePayItemId}>
                     <td className="col-description" data-label="Description">

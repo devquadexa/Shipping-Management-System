@@ -6,6 +6,7 @@ import { authService } from '../api/services/authService';
 import { transporterService } from '../api/services/transporterService';
 import apiClient from '../api/client';
 import OfficePayItems from './OfficePayItems';
+import JobPettyCash from './JobPettyCash';
 import AdvancePayment from './AdvancePayment';
 import Pagination from './Pagination';
 import '../styles/Jobs.css';
@@ -40,6 +41,7 @@ function Jobs() {
   const [message, setMessage] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [customerFilter, setCustomerFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [recordsPerPage, setRecordsPerPage] = useState(20);
 
@@ -419,6 +421,9 @@ function Jobs() {
     // Status filter
     const statusMatch = statusFilter === 'All' || job.status === statusFilter;
     
+    // Customer filter
+    const customerMatch = customerFilter === 'All' || String(job.customerId) === String(customerFilter);
+    
     // Search filter
     const searchMatch = jobId.includes(searchLower) ||
            customerName.includes(searchLower) ||
@@ -427,7 +432,7 @@ function Jobs() {
            status.includes(searchLower) ||
            openDate.includes(searchLower);
     
-    return statusMatch && searchMatch;
+    return statusMatch && customerMatch && searchMatch;
   }).sort((a, b) => {
     // Extract numeric part from job ID (e.g., "JOB0001" -> 1)
     const getJobNumber = (jobId) => {
@@ -448,10 +453,10 @@ function Jobs() {
   const indexOfFirstRecord = indexOfLastRecord - recordsPerPage;
   const currentRecords = filteredJobs.slice(indexOfFirstRecord, indexOfLastRecord);
 
-  // Reset to page 1 when search term or status filter changes
+  // Reset to page 1 when search term, status filter, or customer filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, statusFilter]);
+  }, [searchTerm, statusFilter, customerFilter]);
 
   const handlePageChange = (pageNumber) => {
     setCurrentPage(pageNumber);
@@ -495,6 +500,24 @@ function Jobs() {
         </div>
         <div className="filters-bar">
           <div className="filter-group">
+            <label htmlFor="customerFilter">Filter by Customer:</label>
+            <select
+              id="customerFilter"
+              value={customerFilter}
+              onChange={(e) => setCustomerFilter(e.target.value)}
+              className="customer-filter-select"
+            >
+              <option value="All">All Customers</option>
+              {[...customers]
+                .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+                .map((customer) => (
+                  <option key={customer.customerId} value={customer.customerId}>
+                    {customer.name ? `${customer.name} (${customer.customerId})` : customer.customerId}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="filter-group">
             <label htmlFor="statusFilter">Filter by Status:</label>
             <select
               id="statusFilter"
@@ -511,24 +534,25 @@ function Jobs() {
               <option value="Completed">Completed</option>
               <option value="Canceled">Canceled</option>
             </select>
-            {(statusFilter !== 'All' || searchTerm) && (
-              <button
-                onClick={() => {
-                  setStatusFilter('All');
-                  setSearchTerm('');
-                }}
-                className="btn-clear-filters"
-                title="Clear all filters"
-              >
-                Clear Filters
-              </button>
-            )}
           </div>
+          {(statusFilter !== 'All' || customerFilter !== 'All' || searchTerm) && (
+            <button
+              onClick={() => {
+                setStatusFilter('All');
+                setCustomerFilter('All');
+                setSearchTerm('');
+              }}
+              className="btn-clear-filters"
+              title="Clear all filters"
+            >
+              Clear Filters
+            </button>
+          )}
         </div>
         {filteredJobs.length === 0 ? (
           <div className="empty-state">
             <div className="empty-state-icon">📦</div>
-            <p>{searchTerm ? 'No jobs found matching your search' : 'No jobs found'}</p>
+            <p>{searchTerm || statusFilter !== 'All' || customerFilter !== 'All' ? 'No jobs found matching your filters' : 'No jobs found'}</p>
           </div>
         ) : (
           <div className="jobs-table-wrapper">
@@ -732,6 +756,9 @@ function Jobs() {
                           </div>
                         </div>
                         
+                        {/* Assigned Petty Cash Section */}
+                        <JobPettyCash jobId={job.jobId} />
+
                         {/* Office Pay Items Section */}
                         <OfficePayItems 
                           jobId={job.jobId} 
