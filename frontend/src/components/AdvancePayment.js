@@ -600,21 +600,6 @@ function AdvancePayment({ job, onUpdate }) {
             <div className="loading-spinner"></div>
             <p>Loading advance payments...</p>
           </div>
-        ) : advancePayments.length === 0 && totalAdvanceAmount === 0 ? (
-          <div className="empty-state">
-            <div className="empty-icon">💳</div>
-            <h4>No Advance Payments Yet</h4>
-            <p>Add the first advance payment for this job</p>
-            {canEdit && (
-              <button
-                className="btn btn-primary btn-empty-state"
-                onClick={openAddPaymentModal}
-                disabled={loadingPayments}
-              >
-                + Add Payment
-              </button>
-            )}
-          </div>
         ) : (
           <div className="billing-table-wrapper advance-billing-wrapper">
             <div className="table-header-bar">
@@ -644,6 +629,11 @@ function AdvancePayment({ job, onUpdate }) {
                 </tr>
               </thead>
               <tbody>
+                {advancePayments.length === 0 && (
+                  <tr className="empty-table-row">
+                    <td colSpan={canEdit ? 6 : 5}>No advance payments yet</td>
+                  </tr>
+                )}
                 {advancePayments.map((payment, index) => {
                   const paymentType = (payment.paymentType || '').toLowerCase();
                   const description = paymentType === 'check'

@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { authService } from '../api/services/authService';
 import apiClient from '../api/client';
 import '../styles/PettyCashReport.css'; // Reuse the same styles
 
@@ -22,6 +23,8 @@ function PendingPaymentsReport() {
   const [fromDate, setFromDate] = useState(today);
   const [toDate,   setToDate]   = useState(today);
   const [showOverdueOnly, setShowOverdueOnly] = useState(false);
+  const [waffClerkFilter, setWaffClerkFilter] = useState('All');
+  const [waffClerks, setWaffClerks] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -31,6 +34,20 @@ function PendingPaymentsReport() {
   const [recordsPerPage] = useState(20);
 
   const hasAccess = () => user && ['Admin', 'Super Admin', 'Manager'].includes(user.role);
+
+  useEffect(() => {
+    fetchWaffClerks();
+  }, []);
+
+  const fetchWaffClerks = async () => {
+    try {
+      const data = await authService.getUsers();
+      const clerks = data.filter(u => u.role === 'Waff Clerk' || u.role === 'Manager');
+      setWaffClerks(clerks);
+    } catch (err) {
+      console.error('Error fetching clerks:', err);
+    }
+  };
 
   const fetchReportData = async () => {
     if (!fromDate || !toDate) {
@@ -47,9 +64,11 @@ function PendingPaymentsReport() {
       setLoading(true);
       setMessage('');
       setCurrentPage(1);
-      const res = await apiClient.get(
-        `/billing/report/pending-payments?fromDate=${fromDate}&toDate=${toDate}&showOverdueOnly=${showOverdueOnly}`
-      );
+      let url = `/billing/report/pending-payments?fromDate=${fromDate}&toDate=${toDate}&showOverdueOnly=${showOverdueOnly}`;
+      if (waffClerkFilter !== 'All') {
+        url += `&assignedTo=${encodeURIComponent(waffClerkFilter)}`;
+      }
+      const res = await apiClient.get(url);
       const data = Array.isArray(res.data) ? res.data : [];
       setInvoices(data);
       setHasSearched(true);
@@ -63,37 +82,64 @@ function PendingPaymentsReport() {
     }
   };
 
+  // Available clerks list: combine fetched clerks with any clerk found in invoices
+  const availableClerks = useMemo(() => {
+    const clerkMap = new Map();
+    waffClerks.forEach(u => {
+      if (u.userId) clerkMap.set(u.userId, u.fullName || u.username || u.userId);
+    });
+    invoices.forEach(inv => {
+      if (inv.assignedTo && inv.assignedToName && inv.assignedToName !== '-') {
+        if (!clerkMap.has(inv.assignedTo)) {
+          clerkMap.set(inv.assignedTo, inv.assignedToName);
+        }
+      }
+    });
+    return Array.from(clerkMap.entries())
+      .map(([userId, name]) => ({ userId, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [waffClerks, invoices]);
+
+  // Client-side filtering by Waff Clerk
+  const filteredInvoices = useMemo(() => {
+    if (waffClerkFilter === 'All') return invoices;
+    return invoices.filter(inv =>
+      inv.assignedTo === waffClerkFilter || inv.assignedToName === waffClerkFilter
+    );
+  }, [invoices, waffClerkFilter]);
+
   // Summary
   const summary = useMemo(() => {
-    const totalInvoiceAmount = invoices.reduce((s, i) => s + (parseFloat(i.netTotal) || 0), 0);
-    const totalPaidAmount = invoices.reduce((s, i) => s + (parseFloat(i.paidAmount) || 0), 0);
-    const totalRemaining = invoices.reduce((s, i) => s + (parseFloat(i.remainingAmount) || 0), 0);
+    const totalInvoiceAmount = filteredInvoices.reduce((s, i) => s + (parseFloat(i.netTotal) || 0), 0);
+    const totalPaidAmount = filteredInvoices.reduce((s, i) => s + (parseFloat(i.paidAmount) || 0), 0);
+    const totalRemaining = filteredInvoices.reduce((s, i) => s + (parseFloat(i.remainingAmount) || 0), 0);
     return {
       totalInvoiceAmount,
       totalPaidAmount,
       totalRemaining,
-      invoiceCount: invoices.length
+      invoiceCount: filteredInvoices.length
     };
-  }, [invoices]);
+  }, [filteredInvoices]);
 
   // Pagination
-  const totalPages   = Math.ceil(invoices.length / recordsPerPage);
+  const totalPages   = Math.ceil(filteredInvoices.length / recordsPerPage);
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * recordsPerPage;
-    return invoices.slice(start, start + recordsPerPage);
-  }, [invoices, currentPage, recordsPerPage]);
+    return filteredInvoices.slice(start, start + recordsPerPage);
+  }, [filteredInvoices, currentPage, recordsPerPage]);
 
   const exportToPDF = async () => {
     try {
       setMessage('Generating PDF...');
       setMessageType('info');
-      const res = await apiClient.get(
-        `/billing/report/pending-payments/export/pdf?fromDate=${fromDate}&toDate=${toDate}&showOverdueOnly=${showOverdueOnly}`,
-        { responseType: 'blob' }
-      );
-      const url  = window.URL.createObjectURL(new Blob([res.data]));
+      let url = `/billing/report/pending-payments/export/pdf?fromDate=${fromDate}&toDate=${toDate}&showOverdueOnly=${showOverdueOnly}`;
+      if (waffClerkFilter !== 'All') {
+        url += `&assignedTo=${encodeURIComponent(waffClerkFilter)}`;
+      }
+      const res = await apiClient.get(url, { responseType: 'blob' });
+      const urlBlob  = window.URL.createObjectURL(new Blob([res.data]));
       const link = document.createElement('a');
-      link.href  = url;
+      link.href  = urlBlob;
       const label = fromDate === toDate ? fromDate : `${fromDate}_to_${toDate}`;
       const reportName = showOverdueOnly ? 'Overdue_Payments' : 'Pending_Payments';
       link.setAttribute('download', `${reportName}_Report_${label}.pdf`);
@@ -113,11 +159,12 @@ function PendingPaymentsReport() {
     try {
       setMessage('Generating Excel...');
       setMessageType('info');
-      const res = await apiClient.get(
-        `/billing/report/pending-payments/export/excel?fromDate=${fromDate}&toDate=${toDate}&showOverdueOnly=${showOverdueOnly}`,
-        { responseType: 'blob' }
-      );
-      const url  = window.URL.createObjectURL(new Blob([res.data]));
+      let url = `/billing/report/pending-payments/export/excel?fromDate=${fromDate}&toDate=${toDate}&showOverdueOnly=${showOverdueOnly}`;
+      if (waffClerkFilter !== 'All') {
+        url += `&assignedTo=${encodeURIComponent(waffClerkFilter)}`;
+      }
+      const res = await apiClient.get(url, { responseType: 'blob' });
+      const urlBlob  = window.URL.createObjectURL(new Blob([res.data]));
       const link = document.createElement('a');
       link.href  = url;
       const label = fromDate === toDate ? fromDate : `${fromDate}_to_${toDate}`;
@@ -235,6 +282,32 @@ function PendingPaymentsReport() {
               />
             </div>
 
+            <div className="pcr-filter-field">
+              <label htmlFor="waff-clerk" className="pcr-filter-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                Waff Clerk
+              </label>
+              <select
+                id="waff-clerk"
+                value={waffClerkFilter}
+                onChange={e => {
+                  setWaffClerkFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="pcr-date-input"
+              >
+                <option value="All">All Waff Clerks</option>
+                {availableClerks.map(c => (
+                  <option key={c.userId || c.name} value={c.userId || c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="pcr-filter-field pcr-filter-checkbox">
               <label className="pcr-filter-checkbox-label">
                 <input
@@ -272,7 +345,7 @@ function PendingPaymentsReport() {
             <button
               className="pcr-btn pcr-btn-pdf"
               onClick={exportToPDF}
-              disabled={!hasSearched || invoices.length === 0}
+              disabled={!hasSearched || filteredInvoices.length === 0}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -286,7 +359,7 @@ function PendingPaymentsReport() {
             <button
               className="pcr-btn pcr-btn-excel"
               onClick={exportToExcel}
-              disabled={!hasSearched || invoices.length === 0}
+              disabled={!hasSearched || filteredInvoices.length === 0}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -318,7 +391,7 @@ function PendingPaymentsReport() {
         <>
           {/* Data Table */}
           <div className="pcr-table-card">
-            {invoices.length === 0 ? (
+            {filteredInvoices.length === 0 ? (
               <div className="pcr-empty">
                 <div className="pcr-empty-icon">
                   <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -328,7 +401,7 @@ function PendingPaymentsReport() {
                     <line x1="16" y1="17" x2="8" y2="17"></line>
                   </svg>
                 </div>
-                <p>No pending payments found for {dateRangeLabel}</p>
+                <p>No pending payments found for {waffClerkFilter !== 'All' ? 'selected clerk in ' : ''}{dateRangeLabel}</p>
               </div>
             ) : (
               <>
@@ -339,6 +412,7 @@ function PendingPaymentsReport() {
                         <th>#</th>
                         <th>Job ID</th>
                         <th>Customer</th>
+                        <th>Assigned To</th>
                         <th>Invoice #</th>
                         <th>Invoice Date</th>
                         <th>Due Date</th>
@@ -357,6 +431,7 @@ function PendingPaymentsReport() {
                             <td>{(currentPage - 1) * recordsPerPage + index + 1}</td>
                             <td><span className="pcr-job-id">{inv.jobId}</span></td>
                             <td>{inv.customerName || '-'}</td>
+                            <td>{inv.assignedToName || '-'}</td>
                             <td>{inv.invoiceNumber || '-'}</td>
                             <td>{formatDate(inv.invoiceDate)}</td>
                             <td className={isOverdue ? 'pcr-overdue' : ''}>{formatDate(inv.dueDate)}</td>
@@ -385,7 +460,7 @@ function PendingPaymentsReport() {
                       disabled={currentPage === 1}
                     >← Previous</button>
                     <span className="pcr-pagination-info">
-                      Page {currentPage} of {totalPages} &nbsp;·&nbsp; {invoices.length} records
+                      Page {currentPage} of {totalPages} &nbsp;·&nbsp; {filteredInvoices.length} records
                     </span>
                     <button
                       className="pcr-pagination-btn"

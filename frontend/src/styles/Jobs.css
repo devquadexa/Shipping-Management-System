@@ -133,7 +133,8 @@
   white-space: nowrap;
 }
 
-.status-filter-select {
+.status-filter-select,
+.customer-filter-select {
   padding: 10px 16px;
   border: 2px solid #e5e7eb;
   border-radius: 8px;
@@ -143,14 +144,16 @@
   cursor: pointer;
   transition: all 0.3s ease;
   min-width: 150px;
-  max-width: 200px;
+  max-width: 260px;
 }
 
-.status-filter-select:hover {
+.status-filter-select:hover,
+.customer-filter-select:hover {
   border-color: #d1d5db;
 }
 
-.status-filter-select:focus {
+.status-filter-select:focus,
+.customer-filter-select:focus {
   outline: none;
   border-color: #101036;
   box-shadow: 0 0 0 3px rgba(16, 16, 54, 0.08);
@@ -1931,7 +1934,8 @@
     margin-bottom: 0.5rem;
   }
 
-  .status-filter-select {
+  .status-filter-select,
+  .customer-filter-select {
     width: 100%;
     max-width: 100%;
   }
@@ -2043,4 +2047,368 @@
     padding: 10px 16px !important;
     font-size: 0.9rem !important;
   }
+}
+
+/* Assigned Petty Cash (job details) */
+.job-petty-cash {
+  margin-top: 1.25rem;
+}
+
+.job-petty-cash-empty {
+  color: #6b7280;
+  font-size: 0.9rem;
+  margin: 0.5rem 0;
+}
+
+.job-petty-cash-table-wrapper {
+  overflow-x: auto;
+}
+
+.job-petty-cash-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.job-petty-cash-table th,
+.job-petty-cash-table td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.job-petty-cash-table tfoot td {
+  font-weight: 600;
+  border-bottom: none;
+}
+
+.pc-status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.pc-status-settled,
+.pc-status-settled-balance-returned,
+.pc-status-settled-over-due-collected,
+.pc-status-full-petty-cash-returned,
+.pc-status-closed {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.pc-status-balance-to-be-return,
+.pc-status-pending-approval,
+.pc-status-pending-approval-balance,
+.pc-status-pending-approval-over-due {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pc-status-over-due {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Override ".expanded-details td { padding: 0 !important }" for the petty cash table */
+.job-petty-cash {
+  padding: 0 24px 16px;
+}
+
+.expanded-details .job-petty-cash-table th,
+.expanded-details .job-petty-cash-table td {
+  padding: 8px 12px !important;
+  text-align: left;
+  vertical-align: middle;
+  background: transparent;
+}
+
+.expanded-details .job-petty-cash-table th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #374151;
+}
+
+/* Petty cash section: align with Office Pay Items and tighten spacing */
+.expanded-details .job-petty-cash {
+  margin-top: 0;
+  padding: 12px 32px 8px;
+}
+
+.expanded-details .job-petty-cash .section-title {
+  margin: 0 0 8px;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.expanded-details .job-petty-cash-table-wrapper {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.expanded-details .job-petty-cash-table th,
+.expanded-details .job-petty-cash-table td {
+  padding: 6px 12px !important;
+}
+
+.expanded-details .job-petty-cash-table tbody tr:last-child td {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.expanded-details .job-petty-cash-table tfoot td {
+  border-bottom: none;
+}
+
+.expanded-details .job-petty-cash-empty {
+  margin: 0;
+}
+
+/* Office Pay Items / Advance Payment: match Assigned Petty Cash sizing and tighten spacing */
+.expanded-details .office-pay-items-section,
+.expanded-details .advance-payment-section {
+  margin: 0;
+  padding: 12px 32px 8px;
+  border-top: none;
+  border-radius: 0;
+}
+
+.expanded-details .office-pay-items-section .section-header,
+.expanded-details .advance-payment-section .section-header {
+  margin-bottom: 8px;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.expanded-details .office-pay-items-section .header-content h3,
+.expanded-details .advance-payment-section .header-content h3 {
+  margin: 0 0 2px;
+  color: #101036;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.expanded-details .office-pay-items-section .section-description,
+.expanded-details .advance-payment-section .section-description {
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.expanded-details .office-pay-items-section .table-header-bar {
+  margin-bottom: 8px;
+  padding: 8px 16px;
+}
+
+.expanded-details .office-pay-items-section .table-header-bar .table-title,
+.expanded-details .advance-payment-section .table-header-bar .table-title {
+  font-size: 0.95rem;
+}
+
+.expanded-details .advance-payment-section .table-header-bar {
+  padding: 8px 16px;
+}
+
+/* Empty row for Office Pay Items / Advance Payment tables */
+.expanded-details .empty-table-row td {
+  padding: 12px 16px !important;
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.expanded-details .office-pay-items-section .totals-section,
+.expanded-details .advance-payment-section .totals-section {
+  padding: 8px 16px;
+}
+
+/* Unified compact table style for Petty Cash / Office Pay Items / Advance Payments */
+.expanded-details .office-pay-items-section .billing-table-wrapper,
+.expanded-details .advance-payment-section .billing-table-wrapper {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.expanded-details .office-pay-items-section .table-header-bar,
+.expanded-details .advance-payment-section .table-header-bar {
+  margin: 0;
+  padding: 6px 12px;
+  background: #fff;
+  border: none;
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 0;
+}
+
+.expanded-details .office-pay-items-section .table-title,
+.expanded-details .advance-payment-section .table-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.expanded-details .office-pay-items-section .btn-add-payment,
+.expanded-details .advance-payment-section .btn-add-payment {
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  border-radius: 6px;
+}
+
+.expanded-details .office-pay-items-section .billing-table thead,
+.expanded-details .office-pay-items-section .billing-table thead tr,
+.expanded-details .office-pay-items-section .billing-table thead th,
+.expanded-details .office-pay-items-section .billing-table thead th:hover,
+.expanded-details .advance-payment-section .billing-table thead,
+.expanded-details .advance-payment-section .billing-table thead tr,
+.expanded-details .advance-payment-section .billing-table thead th {
+  background: transparent !important;
+  color: #374151 !important;
+  border: none !important;
+  border-bottom: 1px solid #e5e7eb !important;
+}
+
+.expanded-details .office-pay-items-section .billing-table th,
+.expanded-details .advance-payment-section .billing-table th {
+  padding: 8px 12px !important;
+  font-size: 0.75rem !important;
+  letter-spacing: 0.5px;
+  text-align: left !important;
+}
+
+.expanded-details .office-pay-items-section .billing-table td,
+.expanded-details .advance-payment-section .billing-table td {
+  padding: 6px 12px !important;
+  font-size: 0.875rem;
+}
+
+.expanded-details .office-pay-items-section .totals-section,
+.expanded-details .advance-payment-section .totals-section {
+  margin: 0;
+  padding: 0 12px;
+  background: transparent;
+  border-top: 1px solid #e5e7eb;
+}
+
+.expanded-details .office-pay-items-section .total-row,
+.expanded-details .advance-payment-section .total-row {
+  padding: 6px 0;
+  font-size: 0.875rem;
+}
+
+.expanded-details .office-pay-items-section .total-value,
+.expanded-details .advance-payment-section .total-value {
+  font-family: inherit;
+}
+
+/* ---- Section rhythm + final consistency pass (Petty Cash / Office Pay / Advance) ---- */
+.expanded-details .job-petty-cash,
+.expanded-details .office-pay-items-section,
+.expanded-details .advance-payment-section {
+  padding: 24px 32px 0;
+  margin: 0;
+}
+
+.expanded-details .advance-payment-section {
+  padding-bottom: 28px;
+}
+
+/* subtle divider between sections */
+.expanded-details .office-pay-items-section,
+.expanded-details .advance-payment-section {
+  border-top: 1px solid #e5e7eb;
+  margin-top: 24px;
+}
+
+/* section titles: same type scale everywhere */
+.expanded-details .job-petty-cash .section-title,
+.expanded-details .office-pay-items-section .header-content h3,
+.expanded-details .advance-payment-section .header-content h3 {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #101036;
+  border: none;
+  padding: 0;
+}
+
+.expanded-details .office-pay-items-section .section-header,
+.expanded-details .advance-payment-section .section-header {
+  margin-bottom: 12px;
+}
+
+.expanded-details .job-petty-cash .section-title {
+  margin-bottom: 12px;
+}
+
+/* identical table header look */
+.expanded-details .job-petty-cash-table thead th,
+.expanded-details .office-pay-items-section .billing-table thead th,
+.expanded-details .advance-payment-section .billing-table thead th {
+  background: #f9fafb !important;
+  color: #4b5563 !important;
+  font-size: 0.75rem !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10px 12px !important;
+  border-bottom: 1px solid #e5e7eb !important;
+}
+
+/* slim action bar with a small button */
+.expanded-details .office-pay-items-section .table-header-bar,
+.expanded-details .advance-payment-section .table-header-bar {
+  padding: 8px 12px !important;
+  min-height: 0;
+}
+
+.expanded-details .office-pay-items-section .btn-add-payment,
+.expanded-details .advance-payment-section .btn-add-payment {
+  padding: 5px 12px !important;
+  font-size: 0.75rem !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+/* totals: plain footer strip, no dark rules or tint */
+.expanded-details .office-pay-items-section .totals-section,
+.expanded-details .advance-payment-section .totals-section {
+  background: #f9fafb !important;
+  border-top: 1px solid #e5e7eb !important;
+  padding: 0 12px !important;
+}
+
+.expanded-details .office-pay-items-section .total-row,
+.expanded-details .advance-payment-section .total-row {
+  background: transparent !important;
+  border: none !important;
+  padding: 8px 0 !important;
+}
+
+.expanded-details .office-pay-items-section .total-label,
+.expanded-details .office-pay-items-section .total-value,
+.expanded-details .advance-payment-section .total-label,
+.expanded-details .advance-payment-section .total-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.expanded-details .job-petty-cash-table tfoot td {
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+  padding: 8px 12px !important;
+}
+
+.expanded-details .job-petty-cash-table-wrapper {
+  overflow: hidden;
 }

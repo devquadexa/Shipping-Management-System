@@ -7,7 +7,7 @@ class GetPettyCashReportByDate {
     this.pettyCashAssignmentRepository = pettyCashAssignmentRepository;
   }
 
-  async execute(fromDate, toDate) {
+  async execute(fromDate, toDate, assignedTo = null) {
     if (!fromDate) throw new Error('From date is required');
 
     // If toDate not supplied, default to same as fromDate (single-day behaviour)
@@ -24,9 +24,15 @@ class GetPettyCashReportByDate {
 
     if (!rows || rows.length === 0) return [];
 
-    return rows.map(row => ({
+    let filteredRows = rows;
+    if (assignedTo && assignedTo !== 'All') {
+      filteredRows = rows.filter(r => r.assignedTo === assignedTo || r.assignedToName === assignedTo);
+    }
+
+    return filteredRows.map(row => ({
       assignmentId:   row.assignmentId,
       jobId:          row.jobId,
+      assignedTo:     row.assignedTo,
       customerId:     row.customerId,
       customerName:   row.customerName   || '-',
       assignedToName: row.assignedToName || '-',

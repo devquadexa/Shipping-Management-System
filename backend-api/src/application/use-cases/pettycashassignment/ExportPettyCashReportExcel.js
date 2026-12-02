@@ -9,7 +9,7 @@ class ExportPettyCashReportExcel {
     this.pettyCashAssignmentRepository = pettyCashAssignmentRepository;
   }
 
-  async execute(fromDate, toDate) {
+  async execute(fromDate, toDate, assignedTo = null) {
     if (!fromDate) throw new Error('From date is required');
     const effectiveTo = toDate || fromDate;
 
@@ -18,8 +18,13 @@ class ExportPettyCashReportExcel {
     if (isNaN(from.getTime())) throw new Error('Invalid from date. Use YYYY-MM-DD');
     if (isNaN(to.getTime()))   throw new Error('Invalid to date. Use YYYY-MM-DD');
 
-    const rows = await this.pettyCashAssignmentRepository.findByDateRange(from, to);
+    let rows = await this.pettyCashAssignmentRepository.findByDateRange(from, to);
     if (!rows || rows.length === 0) throw new Error('No data available for the selected date range');
+
+    if (assignedTo && assignedTo !== 'All') {
+      rows = rows.filter(r => r.assignedTo === assignedTo || r.assignedToName === assignedTo);
+    }
+    if (!rows || rows.length === 0) throw new Error('No data available for the selected clerk and date range');
 
     // Map rows
     const assignments = rows.map(row => ({
@@ -45,9 +50,14 @@ class ExportPettyCashReportExcel {
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-GB') : '-';
 
     const isSingleDay = fromDate === effectiveTo;
-    const dateLabel = isSingleDay
+    let dateLabel = isSingleDay
       ? `Report Date: ${fmtDate(fromDate)}`
       : `Period: ${fmtDate(fromDate)} — ${fmtDate(effectiveTo)}`;
+
+    if (assignedTo && assignedTo !== 'All') {
+      const clerkName = assignments[0]?.assignedToName || assignedTo;
+      dateLabel += `   |   Waff Clerk: ${clerkName}`;
+    }
 
     // ── Build Workbook ─────────────────────────────────────────────────────
     const workbook = new ExcelJS.Workbook();

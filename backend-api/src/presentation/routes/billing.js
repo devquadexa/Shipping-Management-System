@@ -40,9 +40,9 @@ router.put('/:id', auth, checkRole('Admin', 'Super Admin', 'Manager'), (req, res
 // Pending Payments Report Routes
 router.get('/report/pending-payments', auth, async (req, res) => {
   try {
-    const { fromDate, toDate, showOverdueOnly } = req.query;
+    const { fromDate, toDate, showOverdueOnly, assignedTo } = req.query;
     const getPendingPaymentsReport = container.get('getPendingPaymentsReport');
-    const result = await getPendingPaymentsReport.execute(fromDate, toDate, showOverdueOnly === 'true');
+    const result = await getPendingPaymentsReport.execute(fromDate, toDate, showOverdueOnly === 'true', assignedTo);
     res.json(result);
   } catch (error) {
     console.error('Error fetching pending payments report:', error);
@@ -52,9 +52,9 @@ router.get('/report/pending-payments', auth, async (req, res) => {
 
 router.get('/report/pending-payments/export/pdf', auth, async (req, res) => {
   try {
-    const { fromDate, toDate, showOverdueOnly } = req.query;
+    const { fromDate, toDate, showOverdueOnly, assignedTo } = req.query;
     const exportPendingPaymentsReportPDF = container.get('exportPendingPaymentsReportPDF');
-    const pdfBuffer = await exportPendingPaymentsReportPDF.execute(fromDate, toDate, showOverdueOnly === 'true');
+    const pdfBuffer = await exportPendingPaymentsReportPDF.execute(fromDate, toDate, showOverdueOnly === 'true', assignedTo);
     
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename=Pending_Payments_Report_${fromDate}_to_${toDate}.pdf`);
@@ -67,9 +67,9 @@ router.get('/report/pending-payments/export/pdf', auth, async (req, res) => {
 
 router.get('/report/pending-payments/export/excel', auth, async (req, res) => {
   try {
-    const { fromDate, toDate, showOverdueOnly } = req.query;
+    const { fromDate, toDate, showOverdueOnly, assignedTo } = req.query;
     const exportPendingPaymentsReportExcel = container.get('exportPendingPaymentsReportExcel');
-    const excelBuffer = await exportPendingPaymentsReportExcel.execute(fromDate, toDate, showOverdueOnly === 'true');
+    const excelBuffer = await exportPendingPaymentsReportExcel.execute(fromDate, toDate, showOverdueOnly === 'true', assignedTo);
     
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename=Pending_Payments_Report_${fromDate}_to_${toDate}.xlsx`);

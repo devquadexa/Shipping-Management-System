@@ -81,9 +81,14 @@ class PettyCashAssignmentController {
       const pettyCashAssignmentRepository = this.container.resolve('pettyCashAssignmentRepository');
       
       // Get ALL assignments for this job (for Invoicing)
-      const assignments = await pettyCashAssignmentRepository.getAllByJob(jobId);
+      let assignments = await pettyCashAssignmentRepository.getAllByJob(jobId);
+
+      // Waff Clerks only see their own assignments
+      if (req.user.role === 'Waff Clerk') {
+        assignments = assignments.filter(a => a.assignedTo === req.user.userId);
+      }
       console.log('getAllByJob controller - assignments count:', assignments.length);
-      
+
       res.json(assignments);
     } catch (error) {
       console.error('Error in getAllByJob:', error);

@@ -7,7 +7,7 @@ class GetPendingPaymentsReport {
     this.billRepository = billRepository;
   }
 
-  async execute(fromDate, toDate, showOverdueOnly = false) {
+  async execute(fromDate, toDate, showOverdueOnly = false, assignedTo = null) {
     const pool = await this.billRepository.db();
     
     // Convert Date objects to YYYY-MM-DD strings for proper comparison
@@ -31,6 +31,11 @@ class GetPendingPaymentsReport {
       whereClause += ` AND (b.isOverdue = 1 OR b.dueDate < GETDATE())`;
     }
 
+    if (assignedTo && assignedTo !== 'All') {
+      request.input('assignedTo', this.billRepository.sql.VarChar, assignedTo);
+      whereClause += ` AND (j.assignedTo = @assignedTo OR u.fullName = @assignedTo)`;
+    }
+
     const result = await request.query(`
       SELECT 
         b.BillId,
@@ -49,10 +54,13 @@ class GetPendingPaymentsReport {
         c.Name as customerName,
         j.shipmentCategory,
         j.containerNumber,
-        j.blNumber
+        j.blNumber,
+        j.assignedTo,
+        u.fullName as assignedToName
       FROM Bills b
       LEFT JOIN Customers c ON b.CustomerId = c.customerId
       LEFT JOIN Jobs j ON b.JobId = j.jobId
+      LEFT JOIN Users u ON j.assignedTo = u.userId
       ${whereClause}
       ORDER BY b.invoiceDate DESC, b.JobId ASC
     `);
@@ -74,7 +82,9 @@ class GetPendingPaymentsReport {
       isOverdue: row.isOverdue || false,
       shipmentCategory: row.shipmentCategory,
       containerNumber: row.containerNumber,
-      blNumber: row.blNumber
+      blNumber: row.blNumber,
+      assignedTo: row.assignedTo,
+      assignedToName: row.assignedToName || '-'
     }));
   }
 }
