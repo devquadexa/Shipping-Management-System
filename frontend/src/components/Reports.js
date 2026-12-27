@@ -69,6 +69,39 @@ const REPORT_CARDS = [
     tags: ['Cash Flow', 'Export', 'Summary'],
   },
   {
+    id: 'job-petty-cash-summary-report',
+    path: '/reports/job-petty-cash-summary',
+    category: 'Financial',
+    title: 'Job Petty Cash Summary Report',
+    description: 'Job-wise summary with job details, waff clerks, petty cash amount, billing amount, actual cost and profit. Filter by date range and clerk with Excel export.',
+    available: true,
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+        <circle cx="12" cy="12" r="2"></circle>
+        <path d="M6 12h.01M18 12h.01"></path>
+      </svg>
+    ),
+    color: 'teal',
+    tags: ['Job-wise', 'Export', 'Waff Clerk'],
+  },
+  {
+    id: 'profit-loss-report',
+    path: '/reports/profit-loss',
+    category: 'Financial',
+    title: 'Profit & Loss Report',
+    description: 'Period profit and loss statement: invoiced revenue, job costs, gross profit, office expenses by category and net profit, with a monthly breakdown and Excel export.',
+    available: true,
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+        <polyline points="17 6 23 6 23 12"></polyline>
+      </svg>
+    ),
+    color: 'green',
+    tags: ['P&L', 'Export', 'Period-wise'],
+  },
+  {
     id: 'invoice-report',
     path: null,
     category: 'Financial',

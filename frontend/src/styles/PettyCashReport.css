@@ -942,3 +942,6 @@
   min-width: 140px;
   white-space: nowrap;
 }
+
+.pcr-card-red { border-left-color: #ef4444; }
+.pcr-card-red .pcr-card-icon { background: #fee2e2; color: #ef4444; }

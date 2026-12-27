@@ -37,6 +37,56 @@ router.put('/:id', auth, checkRole('Admin', 'Super Admin', 'Manager'), (req, res
   billingController.markAsPaid(req, res)
 );
 
+// Job Petty Cash Summary Report Routes
+router.get('/report/job-petty-cash-summary', auth, checkRole('Admin', 'Super Admin', 'Manager'), async (req, res) => {
+  try {
+    const { fromDate, toDate, waffClerk } = req.query;
+    const getJobPettyCashSummaryReport = container.get('getJobPettyCashSummaryReport');
+    res.json(await getJobPettyCashSummaryReport.execute(fromDate, toDate, waffClerk));
+  } catch (error) {
+    console.error('Error fetching job petty cash summary report:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/report/job-petty-cash-summary/export/excel', auth, checkRole('Admin', 'Super Admin', 'Manager'), async (req, res) => {
+  try {
+    const { fromDate, toDate, waffClerk } = req.query;
+    const exportJobPettyCashSummaryReportExcel = container.get('exportJobPettyCashSummaryReportExcel');
+    const excelBuffer = await exportJobPettyCashSummaryReportExcel.execute(fromDate, toDate, waffClerk);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=Job_Petty_Cash_Summary_Report_${fromDate}_to_${toDate}.xlsx`);
+    res.send(excelBuffer);
+  } catch (error) {
+    console.error('Error generating job petty cash summary Excel:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Profit & Loss Report Routes
+router.get('/report/profit-loss', auth, checkRole('Admin', 'Super Admin', 'Manager'), async (req, res) => {
+  try {
+    const { fromDate, toDate } = req.query;
+    res.json(await container.get('getProfitLossReport').execute(fromDate, toDate));
+  } catch (error) {
+    console.error('Error fetching profit & loss report:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/report/profit-loss/export/excel', auth, checkRole('Admin', 'Super Admin', 'Manager'), async (req, res) => {
+  try {
+    const { fromDate, toDate } = req.query;
+    const buffer = await container.get('exportProfitLossReportExcel').execute(fromDate, toDate);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=Profit_Loss_Report_${fromDate}_to_${toDate}.xlsx`);
+    res.send(buffer);
+  } catch (error) {
+    console.error('Error generating profit & loss Excel:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Pending Payments Report Routes
 router.get('/report/pending-payments', auth, async (req, res) => {
   try {
