@@ -55,6 +55,10 @@ const MarkBillAsPaid = require('../../application/use-cases/billing/MarkBillAsPa
 const CheckOverdueInvoices = require('../../application/use-cases/billing/CheckOverdueInvoices');
 const ApplyPartialPayment = require('../../application/use-cases/billing/ApplyPartialPayment');
 const GetPendingPaymentsReport = require('../../application/use-cases/billing/GetPendingPaymentsReport');
+const GetJobPettyCashSummaryReport = require('../../application/use-cases/billing/GetJobPettyCashSummaryReport');
+const ExportJobPettyCashSummaryReportExcel = require('../../application/use-cases/billing/ExportJobPettyCashSummaryReportExcel');
+const GetProfitLossReport = require('../../application/use-cases/billing/GetProfitLossReport');
+const ExportProfitLossReportExcel = require('../../application/use-cases/billing/ExportProfitLossReportExcel');
 const ExportPendingPaymentsReportPDF = require('../../application/use-cases/billing/ExportPendingPaymentsReportPDF');
 const ExportPendingPaymentsReportExcel = require('../../application/use-cases/billing/ExportPendingPaymentsReportExcel');
 
@@ -337,6 +341,12 @@ class Container {
     this.dependencies.getOtherExpensesReport = new GetOtherExpensesReport(otherExpenseRepository);
     this.dependencies.exportOtherExpensesReportPDF = new ExportOtherExpensesReportPDF(otherExpenseRepository);
     this.dependencies.exportOtherExpensesReportExcel = new ExportOtherExpensesReportExcel(otherExpenseRepository);
+
+    // Job Petty Cash Summary & Profit/Loss reports
+    this.dependencies.getJobPettyCashSummaryReport = new GetJobPettyCashSummaryReport(billRepository);
+    this.dependencies.exportJobPettyCashSummaryReportExcel = new ExportJobPettyCashSummaryReportExcel(this.dependencies.getJobPettyCashSummaryReport);
+    this.dependencies.getProfitLossReport = new GetProfitLossReport(billRepository, otherExpenseRepository);
+    this.dependencies.exportProfitLossReportExcel = new ExportProfitLossReportExcel(this.dependencies.getProfitLossReport);
     
     // Cash Summary Report use cases
     this.dependencies.exportCashSummaryReportPDF = new ExportCashSummaryReportPDF(

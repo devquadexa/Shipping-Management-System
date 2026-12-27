@@ -21,6 +21,8 @@ import OtherExpenses from './components/OtherExpenses';
 import OtherExpensesReport from './components/OtherExpensesReport';
 import InvoiceReviewPage from './components/InvoiceReviewPage';
 import CashSummaryReport from './components/CashSummaryReport';
+import JobPettyCashSummaryReport from './components/JobPettyCashSummaryReport';
+import ProfitLossReport from './components/ProfitLossReport';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import ResetPassword from './components/ResetPassword';
@@ -145,6 +147,14 @@ function AppContent() {
               <Route
                 path="/reports/other-expenses"
                 element={<PrivateRoute><AdminRoute><OtherExpensesReport /></AdminRoute></PrivateRoute>}
+              />
+              <Route
+                path="/reports/profit-loss"
+                element={<PrivateRoute><AdminRoute><ProfitLossReport /></AdminRoute></PrivateRoute>}
+              />
+              <Route
+                path="/reports/job-petty-cash-summary"
+                element={<PrivateRoute><AdminRoute><JobPettyCashSummaryReport /></AdminRoute></PrivateRoute>}
               />
               <Route
                 path="/reports/cash-summary"
